@@ -1,6 +1,6 @@
 #include "led_driver.h"
 #include "sets.h"
-#include "mqtt.h"
+#include "dnd_policy.h"
 
 enum class PomoState {
   IDLE,
@@ -28,11 +28,6 @@ static void startPomoWork() {
   pomoDuration = (uint32_t)cfg::pomo_work() * 60000UL;
   pomoState    = PomoState::WORK;
 
-  if (mqtt.connected() && !cfg::offline()) {
-    String payload = "work:" + String(cfg::pomo_color());
-    publishPomodoro(payload.c_str());
-    publishDND(true);
-  }
 }
 
 static void startNextInterval() {
@@ -54,12 +49,17 @@ static void startNextInterval() {
       pomoDuration = (uint32_t)cfg::pomo_short() * 60000UL;
       pomoState    = PomoState::BREAK_SHORT;
     }
-    if (mqtt.connected() && !cfg::offline()) {
-      publishPomodoro("break");
-      publishDND(false);
-    }
   } else {
     startPomoWork();
+  }
+}
+
+FocusPhase pomodoroFocusPhase() {
+  switch (pomoState) {
+    case PomoState::WORK: return FocusPhase::Work;
+    case PomoState::BREAK_SHORT:
+    case PomoState::BREAK_LONG: return FocusPhase::Break;
+    default: return FocusPhase::Idle;
   }
 }
 
@@ -167,10 +167,6 @@ void pomodoroTick() {
     pomoPrevState = pomoState;
     pomoDoneAt    = millis();
     pomoState     = PomoState::DONE;
-    if (mqtt.connected() && !cfg::offline()) {
-      publishPomodoro("idle");
-      publishDND(false);
-    }
   }
 }
 

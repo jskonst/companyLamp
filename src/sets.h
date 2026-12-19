@@ -83,5 +83,6 @@ DB_KEYS(
     pomo_break_color,
     pomo_bg,
     mood,
-    mood_date
+    mood_date,
+    dnd_return_mode
 );

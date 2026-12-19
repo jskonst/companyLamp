@@ -3,6 +3,7 @@
 */
 
 #include "mode.h"          // Mode enum must be visible before auto-generated prototypes
+#include "dnd_policy.h"    // FocusPhase must be visible to generated prototypes
 
 #define LED_PIN 5          // strip data pin (D1 / GPIO5)
 #define BTN_PIN 14         // button pin (D5 / GPIO14)

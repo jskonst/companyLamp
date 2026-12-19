@@ -1,0 +1,29 @@
+name: Firmware
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  d1-mini:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLATFORMIO_SETTING_ENABLE_TELEMETRY: "No"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test DND policy
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror test/dnd_policy_test.cpp -o "${RUNNER_TEMP}/dnd_policy_test"
+          "${RUNNER_TEMP}/dnd_policy_test"
+      - name: Install PlatformIO
+        run: python -m pip install platformio==6.2.0
+      - name: Build D1 mini firmware
+        run: pio run -e d1_mini

@@ -16,6 +16,7 @@ static void handleButtonClicks(uint8_t clicks) {
     return;
   }
   if (clicks == 3) {
+    if (currentMode() == Mode::DND) return;  // 4 clicks explicitly exit manual DND
     uint8_t cur  = (uint8_t)currentMode();
     if (cur >= CYCLE_COUNT) cur = 0;
     uint8_t next = (cur + 1) % CYCLE_COUNT;

@@ -1,3 +1,4 @@
+#include "dnd_policy.h"
 #include "mqtt.h"
 #include "sets.h"
 
@@ -367,8 +368,7 @@ void callback(char* topic, byte* payload, uint16_t len) {
     remote->mood = (uint8_t)constrain(val.toInt(), 0, 120);
   } else if (subtopic == "dnd") {
     remote->dnd = (val == "1");
-  } else if (subtopic == "pomodoro") {
-    remote->dnd = val.startsWith("work");
+  // The retained dnd topic already reflects manual and focus reasons.
   } else if (subtopic == "meeting") {
     strncpy(meetingSender, sender.c_str(), sizeof(meetingSender) - 1);
     meetingSender[sizeof(meetingSender) - 1] = '\0';
@@ -481,6 +481,8 @@ void mqttBegin() {
   mqtt.setBufferSize(512);
 }
 
+static void syncGroupFocus(bool reset);
+
 void mqttTick() {
   const bool offline = cfg::offline();
   if (!offline) awayAnnounced = false;
@@ -508,6 +510,7 @@ void mqttTick() {
       awayAnnounced = true;
       return;
     }
+    syncGroupFocus(false);
     heartbeatTick();
     mqtt.loop();
     return;
@@ -550,6 +553,7 @@ void mqttTick() {
     awayAnnounced = true;
   } else {
     publishStatus("online");
+    syncGroupFocus(true);
   }
 }
 
@@ -569,17 +573,33 @@ void publishMood(uint8_t hue) {
   publishSub("mood", payload, true);
 }
 
-void publishDND(bool active) {
-  publishSub("dnd", active ? "1" : "0", true);
+static void syncGroupFocus(bool reset) {
+  static int lastDnd = -1;
+  static int lastPomoPhase = -1;
+  static uint8_t lastPomoColor = 0;
+  if (reset) {
+    lastDnd = -1;
+    lastPomoPhase = -1;
+  }
+  const FocusPhase phase = pomodoroFocusPhase();
+  const uint8_t color = phase == FocusPhase::Work ? cfg::pomo_color() : 0;
+  if (lastPomoPhase != (int)phase || lastPomoColor != color) {
+    char work[12];
+    snprintf(work, sizeof(work), "work:%u", (unsigned)color);
+    const char* payload = phase == FocusPhase::Work ? work : phase == FocusPhase::Break ? "break" : "idle";
+    if (!publishSub("pomodoro", payload, true)) return;
+    lastPomoPhase = (int)phase;
+    lastPomoColor = color;
+    lastDnd = -1;  // send authoritative DND after the phase, including for older receivers
+  }
+  const bool dnd = effectiveDnd(cfg::dnd(), phase);
+  if (lastDnd != dnd && publishSub("dnd", dnd ? "1" : "0", true)) lastDnd = dnd;
 }
 
 void publishMeeting() {
   publishSub("meeting", cfg::local().c_str(), false);
 }
 
-void publishPomodoro(const char* state) {
-  publishSub("pomodoro", state, true);
-}
 
 #if USE_PIR
 static uint32_t pirHoldUntil = 0;

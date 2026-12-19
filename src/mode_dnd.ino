@@ -1,25 +1,19 @@
 #include "led_driver.h"
 #include "sets.h"
 
-static uint8_t _preDNDMode = 0;
-
 void toggleDND() {
+  Mode next;
   if (currentMode() == Mode::DND) {
-    db[kk::mode] = _preDNDMode;
-    db[kk::dnd]  = false;
-    db.update();
-    showModeIndicator((Mode)_preDNDMode);
-    DEBUG(F("[DND] off -> mode ")); DEBUGLN(_preDNDMode);
-    if (!cfg::offline() && mqtt.connected()) publishDND(false);
+    const uint8_t previous = (uint8_t)db[kk::dnd_return_mode];
+    next = previous < CYCLE_COUNT ? (Mode)previous : Mode::LAMP;
   } else {
-    _preDNDMode = (uint8_t)currentMode();
-    db[kk::mode] = (uint8_t)Mode::DND;
-    db[kk::dnd]  = true;
-    db.update();
-    showModeIndicator(Mode::DND);
-    DEBUG(F("[DND] on, saved mode ")); DEBUGLN(_preDNDMode);
-    if (!cfg::offline() && mqtt.connected()) publishDND(true);
+    db[kk::dnd_return_mode] = (uint8_t)currentMode();
+    next = Mode::DND;
   }
+  db[kk::mode] = (uint8_t)next;
+  db[kk::dnd] = (next == Mode::DND);
+  db.update();
+  showModeIndicator(next);
 }
 
 void renderDND() {
