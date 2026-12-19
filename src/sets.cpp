@@ -188,7 +188,13 @@ void sett_begin() {
     db.init(kk::color, 0);
     db.init(kk::mode, 0);
     if ((uint8_t)db[kk::mode] >= MODE_COUNT) { db[kk::mode] = (uint8_t)0; db.update(); }
-    db.init(kk::dnd, false);
+    const bool manualDnd = (uint8_t)db[kk::mode] == (uint8_t)Mode::DND;
+    db.init(kk::dnd, manualDnd);
+    if ((bool)db[kk::dnd] != manualDnd) {
+        db[kk::dnd] = manualDnd;  // repair old saved mode/flag mismatches
+        db.update();
+    }
+    db.init(kk::dnd_return_mode, (uint8_t)Mode::LAMP);
     db.init(kk::dnd_wink, true);
     db.init(kk::pomo_work,  (uint8_t)25);
     db.init(kk::pomo_short, (uint8_t)5);
@@ -305,7 +311,7 @@ bool offline() {
 }
 
 bool dnd() {
-    return (bool)db[kk::dnd];
+    return currentMode() == Mode::DND;  // mode is authoritative; db[dnd] mirrors the UI switch
 }
 
 bool dndWink() {
