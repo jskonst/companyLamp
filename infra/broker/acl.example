@@ -10,3 +10,9 @@
 #
 # user admin
 # topic readwrite #
+
+# Локальная панель группы (отдельный пользователь, только чтение):
+# user panel-office
+# topic read lamp/office/#
+# После обновления прошивок и явного разрешения wink:
+# topic write lamp/office/dashboard/meeting

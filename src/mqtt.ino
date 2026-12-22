@@ -354,6 +354,17 @@ void callback(char* topic, byte* payload, uint16_t len) {
   if (!parseLampTopic(String(topic), sender, subtopic)) return;
   if (sender == lampId()) return;
 
+  // Reserved non-device sender for the optional group console.
+  // Never consume a RemoteLamp slot for a transient dashboard signal.
+  if (sender == "dashboard") {
+    if (subtopic == "meeting" && val == "dashboard") {
+      strncpy(meetingSender, "dashboard", sizeof(meetingSender) - 1);
+      meetingSender[sizeof(meetingSender) - 1] = '\0';
+      meetingPending = true;
+    }
+    return;
+  }
+
   RemoteLamp* remote = findOrCreateRemote(sender.c_str());
   if (!remote) return;
 
