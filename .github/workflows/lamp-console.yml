@@ -1,0 +1,58 @@
+name: Lamp console
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/lamp-console.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/lamp-console.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache-dependency-path: server/go.sum
+      - name: Install local test broker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mosquitto
+      - name: Run unit and real MQTT integration tests
+        run: |
+          printf 'listener 18884 127.0.0.1\nallow_anonymous true\npersistence false\n' > "${RUNNER_TEMP}/lamp-mosquitto.conf"
+          mosquitto -c "${RUNNER_TEMP}/lamp-mosquitto.conf" > "${RUNNER_TEMP}/lamp-mosquitto.log" 2>&1 &
+          broker=$!
+          trap 'kill "$broker" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if (echo >/dev/tcp/127.0.0.1/18884) 2>/dev/null; then break; fi
+            sleep .1
+          done
+          kill -0 "$broker"
+          LAMP_TEST_MQTT=tcp://127.0.0.1:18884 go test -mod=readonly -race ./...
+          go vet -mod=readonly ./...
+          go build -mod=readonly -o "${RUNNER_TEMP}/lamp-console" .
+      - name: Demo HTTP smoke (no MQTT)
+        run: |
+          LAMP_DEMO=1 LAMP_HTTP_PASSWORD='synthetic-ci-password' LAMP_LISTEN=127.0.0.1:18084 "${RUNNER_TEMP}/lamp-console" &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS -u lamp:synthetic-ci-password http://127.0.0.1:18084/api/group > "${RUNNER_TEMP}/snapshot.json" 2>/dev/null; then break; fi
+            sleep .1
+          done
+          python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["demo"] and not s["broker_ready"] and not s["wink_enabled"] and s["online"] == 2 and len(s["lamps"])==4' "${RUNNER_TEMP}/snapshot.json"
+          curl -fsS -u lamp:synthetic-ci-password http://127.0.0.1:18084/ | grep -q 'a1b2c3'

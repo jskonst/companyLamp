@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>companyLamp · Группа {{.Group}}</title>
+{{if not .WinkEnabled}}<meta http-equiv="refresh" content="8">{{end}}
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#1b2835;--line:#364c60;--muted:#a9bdca;--green:#66dfae;--amber:#ffd18e;--red:#f0a3ab}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf2f8;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;padding:24px;margin:auto}h1{font-size:clamp(22px,5vw,36px);margin:0}h2{font-size:20px;margin-top:0}
+header{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+p{margin:.5rem 0}.muted{color:var(--muted)}.tag{padding:5px 12px;border:1px solid var(--line);border-radius:20px;color:var(--muted)}
+.tag.good,.online{color:var(--green)}.stale,.unknown,.away{color:var(--amber)}.offline{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.stat,.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat strong{display:block;font-size:26px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.card h3{margin:0;font:600 19px ui-monospace,monospace}.card dl{margin:8px 0 0}.card dt{color:var(--muted);font-size:13px;margin-top:8px}.card dd{margin:0}.lamp-illustration{float:right;width:36px;height:36px;border-radius:50%;border:5px solid currentColor;box-shadow:0 0 11px currentColor;opacity:.85}
+.panel{margin:20px 0}button,a.button{display:inline-block;background:#344b60;border:1px solid #6d8499;color:white;font:inherit;padding:9px 14px;border-radius:7px;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.5;cursor:not-allowed}button:focus,a:focus,input:focus{outline:2px solid #ffd18e;outline-offset:3px}
+label{display:block;margin:10px 0}input{width:18px;height:18px;vertical-align:middle}.hint{font-size:14px;color:var(--muted)}
+.notice{border-left:3px solid var(--amber);padding-left:12px}
+</style>
+</head>
+<body><main>
+<header><div><p class="muted">COMPANYLAMP · ПАНЕЛЬ ГРУППЫ</p><h1>{{.Group}}</h1></div>
+{{if .Demo}}<span class="tag">ДЕМО · без MQTT</span>{{else if .Connected}}<span class="tag good">MQTT · подписка активна</span>{{else}}<span class="tag">MQTT · нет связи / ожидание</span>{{end}}
+<a class="button" href="/">Обновить</a></header>
+{{if .Demo}}<p class="notice">Тестовые лампы, не реальные устройства. Команды отключены.</p>{{else if not .Connected}}<p class="notice">Брокер недоступен. Данные не подтверждены текущим соединением.</p>{{end}}
+<section class="stats" aria-label="Сводка"><div class="stat"><span class="muted">Известно ламп</span><strong>{{len .Lamps}}</strong></div>
+<div class="stat"><span class="muted">Свежий сигнал</span><strong>{{.Online}}</strong></div>
+<div class="stat"><span class="muted">Среднее настроение (0–120)</span><strong>{{mood .AverageMood}}</strong><span class="hint">Из {{.MoodCount}} онлайн-ламп с данными</span></div></section>
+<p class="hint">Последние опубликованные значения, не гарантированное текущее состояние. Свежим считается живой сигнал не старше 18 секунд. Режим света, питание, яркость, таймер в секундах прошивка не передаёт.</p>
+<h2>Лампы</h2>
+<section class="cards" aria-label="Лампы группы">
+{{range .Lamps}}<article class="card"><span aria-hidden="true" class="lamp-illustration {{.Presence}}"></span>
+<h3>{{.ID}}</h3><div class="{{.Presence}}">{{presence .Presence}}</div><dl>
+<dt>Статус от брокера</dt><dd>{{reported .ReportedStatus}}</dd>
+<dt>Настроение (0–120)</dt><dd>{{mood .Mood}}</dd>
+<dt>DND (ручной или Pomodoro)</dt><dd>{{dnd .DND}}</dd>
+<dt>Pomodoro</dt><dd>{{phase .Pomodoro}}</dd>
+<dt>Последний живой сигнал, полученный панелью</dt><dd>{{seen .LastSeen}}</dd>
+</dl></article>{{else}}<p class="muted">Лампы появятся после сообщений MQTT. Для ожидаемых устройств можно задать список chip ID.</p>{{end}}
+</section>
+<section class="panel"><h2>Подмигивание группе</h2>
+{{if .WinkEnabled}}
+<p>Один общий краткий сигнал. Устройства могут вспыхнуть даже в режиме DND, если приём wink включён. Подтверждения доставки от ламп нет.</p>
+{{if .Sent}}<p class="notice" role="status">Запрос передан MQTT-клиенту. Реакция устройств не подтверждена.</p>{{end}}
+<form method="post" action="/wink"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label><input type="checkbox" name="confirm" value="yes" required> Подтверждаю отправку сигнала всей группе {{.Group}}</label>
+<button type="submit" {{if not .Online}}disabled{{end}}>Подмигнуть</button></form>
+{{else}}<p class="muted">Режим просмотра. Общий сигнал можно отдельно разрешить в настройках панели после обновления прошивки.</p>{{end}}
+<p class="hint">Выбор конкретной лампы, установка яркости и режима пока недоступны: существующий MQTT-протокол таких команд не принимает.</p></section>
+<footer class="hint">Панель не сохраняет историю состояний или PIR. {{if .WinkEnabled}}Обновление по кнопке (форма не перезапускается).{{else}}Автообновление раз в 8 секунд.{{end}} <a style="color:inherit" href="/api/group">JSON API</a></footer>
+</main></body></html>
