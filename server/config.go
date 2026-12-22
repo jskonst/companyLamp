@@ -11,15 +11,18 @@ import (
 
 type config struct {
 	group, listen, password, broker, user, brokerPassword string
-	expected []string
-	demo, wink bool
+	expected                                              []string
+	demo, wink                                            bool
 }
 
 func envFlag(key string) (bool, error) {
 	switch os.Getenv(key) {
-	case "", "0": return false, nil
-	case "1": return true, nil
-	default: return false, fmt.Errorf("%s must be 0 or 1", key)
+	case "", "0":
+		return false, nil
+	case "1":
+		return true, nil
+	default:
+		return false, fmt.Errorf("%s must be 0 or 1", key)
 	}
 }
 
@@ -30,17 +33,31 @@ func loadConfig() (config, error) {
 		user: os.Getenv("LAMP_MQTT_USER"), brokerPassword: os.Getenv("LAMP_MQTT_PASSWORD"),
 	}
 	var err error
-	if c.demo, err = envFlag("LAMP_DEMO"); err != nil { return c, err }
-	if c.wink, err = envFlag("LAMP_ENABLE_WINK"); err != nil { return c, err }
-	if c.listen == "" { c.listen = "127.0.0.1:8080" }
-	if c.group == "" && c.demo { c.group = "demo" }
-	if !groupPattern.MatchString(c.group) { return c, fmt.Errorf("LAMP_GROUP: expected 1–20 letters, digits or hyphen") }
-	if len(c.password) < 16 { return c, fmt.Errorf("LAMP_HTTP_PASSWORD: set a password of at least 16 characters") }
+	if c.demo, err = envFlag("LAMP_DEMO"); err != nil {
+		return c, err
+	}
+	if c.wink, err = envFlag("LAMP_ENABLE_WINK"); err != nil {
+		return c, err
+	}
+	if c.listen == "" {
+		c.listen = "127.0.0.1:8080"
+	}
+	if c.group == "" && c.demo {
+		c.group = "demo"
+	}
+	if !groupPattern.MatchString(c.group) {
+		return c, fmt.Errorf("LAMP_GROUP: expected 1–20 letters, digits or hyphen")
+	}
+	if len(c.password) < 16 {
+		return c, fmt.Errorf("LAMP_HTTP_PASSWORD: set a password of at least 16 characters")
+	}
 	host, port, err := net.SplitHostPort(c.listen)
 	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
 		return c, fmt.Errorf("LAMP_LISTEN must be a loopback IP and port")
 	}
-	if n, e := strconv.Atoi(port); e != nil || n < 1 || n > 65535 { return c, fmt.Errorf("LAMP_LISTEN port is invalid") }
+	if n, e := strconv.Atoi(port); e != nil || n < 1 || n > 65535 {
+		return c, fmt.Errorf("LAMP_LISTEN port is invalid")
+	}
 	if s := os.Getenv("LAMP_EXPECTED_IDS"); s != "" {
 		seen := map[string]bool{}
 		for _, id := range strings.Split(s, ",") {
@@ -63,7 +80,9 @@ func loadConfig() (config, error) {
 		u.Fragment != "" || u.Path != "" || (u.Scheme != "tcp" && u.Scheme != "ssl") {
 		return c, fmt.Errorf("LAMP_MQTT_URL: use ssl://host:port or tcp://loopback:port (no credentials in URL)")
 	}
-	if n, e := strconv.Atoi(u.Port()); e != nil || n < 1 || n > 65535 { return c, fmt.Errorf("LAMP_MQTT_URL port is invalid") }
+	if n, e := strconv.Atoi(u.Port()); e != nil || n < 1 || n > 65535 {
+		return c, fmt.Errorf("LAMP_MQTT_URL port is invalid")
+	}
 	ip := net.ParseIP(u.Hostname())
 	local := ip != nil && ip.IsLoopback()
 	if u.Scheme == "tcp" && !local {

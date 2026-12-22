@@ -33,15 +33,23 @@ jobs:
           sudo apt-get install -y mosquitto
       - name: Run unit and real MQTT integration tests
         run: |
-          printf 'listener 18884 127.0.0.1\nallow_anonymous true\npersistence false\n' > "${RUNNER_TEMP}/lamp-mosquitto.conf"
-          mosquitto -c "${RUNNER_TEMP}/lamp-mosquitto.conf" > "${RUNNER_TEMP}/lamp-mosquitto.log" 2>&1 &
+          # Mosquitto 2.x without config uses a local-only, anonymous test listener.
+          broker_bin="$(command -v mosquitto || true)"
+          if [ -z "$broker_bin" ]; then broker_bin=/usr/sbin/mosquitto; fi
+          test -x "$broker_bin"
+          "$broker_bin" -v -p 18884 > "${RUNNER_TEMP}/lamp-mosquitto.log" 2>&1 &
           broker=$!
-          trap 'kill "$broker" 2>/dev/null || true' EXIT
+          trap 'kill "$broker" 2>/dev/null || true; cat "${RUNNER_TEMP}/lamp-mosquitto.log"' EXIT
+          ready=0
           for i in $(seq 1 50); do
-            if (echo >/dev/tcp/127.0.0.1/18884) 2>/dev/null; then break; fi
+            if (echo >/dev/tcp/127.0.0.1/18884) 2>/dev/null; then ready=1; break; fi
+            if ! kill -0 "$broker"; then break; fi
             sleep .1
           done
+          test "$ready" = 1
           kill -0 "$broker"
+          # Fail closed if a broker ever binds a non-loopback listener.
+          ss -H -ltn "sport = :18884" | awk '$4!="127.0.0.1:18884" && $4!="[::1]:18884" {bad=1} END{exit bad || NR==0}'
           LAMP_TEST_MQTT=tcp://127.0.0.1:18884 go test -mod=readonly -race ./...
           go vet -mod=readonly ./...
           go build -mod=readonly -o "${RUNNER_TEMP}/lamp-console" .
