@@ -12,7 +12,10 @@ rail=4.5;
 cell_r=8.5;
 mesh_bond=2.5;
 plaque_h=13;
-formula_size=5.5;
+formula_scale=1;
+molecule_bond=2.7;
+double_separation=4.9;
+formula_tie=1.8;
 base_t=6;
 seat_h=13;
 seat_pad=1.2;
@@ -57,4 +60,5 @@ assert(base_t>tab_h && top_t>tab_h && base_t<seat_h && seat_h<glass_cz,"Seat/tab
 assert(hole_d<frame_w-2*frame_rail-15,"Opening too large");
 
 assert(mesh_bond>=1.8 && mesh_bond<cell_r && cell_r<panel_w/5,"Honeycomb dimensions");
-assert(plaque_h>=formula_size*2.1 && logo_size<=plaque_h-2,"Plaque text height");
+assert(logo_size<=plaque_h-2,"Plaque text height");
+assert(formula_scale>=.7 && formula_scale<=1 && double_separation>molecule_bond && formula_tie>=1.6,"Formula motif dimensions");

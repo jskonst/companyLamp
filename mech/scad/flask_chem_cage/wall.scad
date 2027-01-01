@@ -2,8 +2,7 @@
 // but prints boss-up on the bed; lettering recessed into exterior face.
 include <common.scad>
 motif="benzene"; // [benzene,caffeine,aspirin,hex_network]
-function label_for(p)=p=="benzene"?"C6H6":p=="caffeine"?"C8H10N4O2":p=="aspirin"?"C9H8O4":logo_text;
-function name_for(p)=p=="benzene"?"БЕНЗОЛ":p=="caffeine"?"КОФЕИН":p=="aspirin"?"АСПИРИН":"";
+include <molecules.scad>
 module frame(){
     difference(){square([panel_w,panel_h],center=true);square([panel_w-2*rail,panel_h-2*rail],center=true);}
 }
@@ -12,14 +11,26 @@ module plaque(){
     hull() for(x=[-min(panel_w*.34,35)+2,min(panel_w*.34,35)-2],y=[-plaque_h/2+2,plaque_h/2-2]) translate([x,y]) circle(r=2,$fn=24);
 }
 module engraving(p){
-    // Exterior is local negative Z, with x pointing right in assembly.
+    // Exterior is local negative Z.
     translate([0,0,-panel_t/2-.05])
         linear_extrude(.8){
-            if(name_for(p)!=""){
-                translate([0,2.7]) text(name_for(p),size=formula_size*.8,halign="center",valign="center",font="DejaVu Sans:style=Bold");
-                translate([0,-3.2]) text(label_for(p),size=formula_size,halign="center",valign="center",font="DejaVu Sans:style=Bold");
-            } else if(label_for(p)!="") text(label_for(p),size=logo_size,halign="center",valign="center",font="DejaVu Sans:style=Bold");
+            if(p=="hex_network"){
+                if(logo_text!="") text(logo_text,size=logo_size,halign="center",valign="center",font="DejaVu Sans:style=Bold");
+            } else scale([mscale(p),mscale(p)]) molecule_letters(p);
         }
+}
+module decorated_network(p){
+    if(p=="hex_network"){
+        honeycomb(panel_w-rail,panel_h-rail,cell_r,mesh_bond);
+        plaque();
+    } else {
+        f=mscale(p);
+        difference(){
+            honeycomb(panel_w-rail,panel_h-rail,cell_r,mesh_bond);
+            square((ws(p)-[mesh_bond,mesh_bond])*f,center=true);
+        }
+        scale([f,f]) {window_rim(p);molecule_shape(p);}
+    }
 }
 module wall(pattern="benzene"){
     difference(){
@@ -27,8 +38,7 @@ module wall(pattern="benzene"){
             linear_extrude(panel_t,center=true)
                 union(){
                     frame();
-                    honeycomb(panel_w-rail,panel_h-rail,cell_r,mesh_bond);
-                    plaque();
+                    decorated_network(pattern);
                     for(s=[-1,1]) translate([tab_x,s*(panel_h/2+tab_h/2-.05)]) square([tab_w,tab_h+.1],center=true);
                 }
             // Small bosses built into wall, oriented towards glass-free corners.
