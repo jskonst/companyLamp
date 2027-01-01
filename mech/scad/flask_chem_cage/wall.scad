@@ -49,16 +49,36 @@ module network_pattern(){
     capsule(hp(c,r,2),[-panel_w/2+rail/2,panel_h*.34],bond);
     capsule(hp(c,r,0),[panel_w/2-rail/2,panel_h*.34],bond);
 }
+// Flat panel with two edge bosses on one end and two locator tabs
+// on the other. The thickened bosses are printed on the same flat face.
 module wall(pattern="benzene"){
-    linear_extrude(panel_t,center=true)
+    difference(){
         union(){
-            frame();
-            if(pattern=="benzene") row_pattern(1,min(panel_h*.29,panel_w*.29),true);
-            else if(pattern=="naphthalene") row_pattern(2,min(panel_h*.25,panel_w*.215));
-            else if(pattern=="anthracene") row_pattern(3,min(panel_h*.21,panel_w*.142));
-            else if(pattern=="hex_network") network_pattern();
-            else assert(false,"Unknown motif");
+            linear_extrude(panel_t,center=true)
+                union(){
+                    frame();
+                    if(pattern=="benzene") row_pattern(1,min(panel_h*.29,panel_w*.29),true);
+                    else if(pattern=="naphthalene") row_pattern(2,min(panel_h*.25,panel_w*.215));
+                    else if(pattern=="anthracene") row_pattern(3,min(panel_h*.21,panel_w*.142));
+                    else if(pattern=="hex_network") network_pattern();
+                    else assert(false,"Unknown motif");
+                    for(s=[-1,1]) translate([tab_x,s*(panel_h/2+tab_h/2-.05)])
+                        square([tab_w,tab_h+.1],center=true);
+                    if(pattern=="benzene" && logo_text!="")
+                        translate([0,-panel_h/2+rail+4]) square([logo_size*5,9],center=true);
+                }
+            for(s=[-1,1]) translate([boss_x-boss_w/2,s==1?panel_h/2-boss_h:-panel_h/2,-panel_t/2])
+                cube([boss_w,boss_h,boss_t]);
+            if(pattern=="benzene" && logo_text!="")
+                translate([0,-panel_h/2+rail+4,panel_t/2-.05])
+                    linear_extrude(.65) text(logo_text,size=logo_size,halign="center",valign="center",
+                    font="DejaVu Sans:style=Bold");
         }
+        // Horizontal blind insert pilot holes; use local heat-set inserts
+        // through the upper/lower panel edge, never into glass.
+        for(s=[-1,1]) translate([boss_x,s*(panel_h/2+.1),boss_out])
+            rotate([s*90,0,0]) cylinder(h=insert_depth+.1,d=insert_d,$fn=40);
+    }
 }
 if(is_undef(assembly_mode) || !assembly_mode)
     translate([0,0,panel_t/2]) wall(motif);

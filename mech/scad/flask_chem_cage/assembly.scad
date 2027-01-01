@@ -1,7 +1,6 @@
 // Assembly view. No old flask files modified. Export individual parts separately.
 assembly_mode = true;
 include <base.scad>
-include <corner.scad>
 include <cover.scad>
 include <wall.scad>
 show_glass = true;
@@ -23,7 +22,7 @@ module glass(){
 }
 module hardware(){
     color([0.72,0.73,0.74])
-    corner_locations(){
+    fastener_locations(){
         translate([0,0,0.1]) cylinder(d=head_d-0.4,h=base_head_depth-0.3,$fn=24);
         translate([0,0,lid_z+top_t-lid_head_depth+explode])
             cylinder(d=head_d-0.4,h=lid_head_depth+0.3,$fn=24);
@@ -31,9 +30,8 @@ module hardware(){
 }
 color("#373b3a") base();
 for(a=[0,90,180,270]){
-    color("#373b3a") rotate([0,0,a]) translate([post_c+explode/2,post_c+explode/2,base_t]) corner();
     color("#727d70") rotate([0,0,a])
-        translate([0,-post_c-explode/2,base_t+post_h/2])
+        translate([panel_center,-post_c-explode/2,base_t+panel_h/2])
         rotate([90,0,0]) wall(patterns[a/90]);
 }
 color("#373b3a") translate([0,0,lid_z+explode]) cover();
