@@ -6,7 +6,7 @@ include <wall.scad>
 show_glass = true;
 show_hardware = true;
 explode = 0;
-patterns=["benzene","naphthalene","anthracene","hex_network"];
+patterns=["hex_network","caffeine","aspirin","benzene"];
 module glass(){
     union(){
         intersection(){
@@ -32,7 +32,7 @@ color("#373b3a") base();
 for(a=[0,90,180,270]){
     color("#727d70") rotate([0,0,a])
         translate([panel_center,-post_c-explode/2,base_t+panel_h/2])
-        rotate([90,0,0]) wall(patterns[a/90]);
+        rotate([90,0,0]) mirror([0,0,1]) wall(patterns[a/90]);
 }
 color("#373b3a") translate([0,0,lid_z+explode]) cover();
 if(show_hardware) hardware();
