@@ -34,12 +34,9 @@ module honeycomb(w,h,r,line){
     }
 }
 function uses_snap(p)=p=="hex_network"||p=="aspirin";
-module snap_locations(active=true){
-    for(a=[0,90,180,270])
-        if((a%180==0)==active)
-            rotate([0,0,a]) translate([panel_center+snap_x,-post_c,0]) children();
+module snap_clip_locations(){
+    for(a=[0,180]) rotate([0,0,a]) translate([panel_center+snap_x,snap_y,0]) children();
 }
-module snap_cutout(){
-    // Asymmetric slot permits travel to the left without binding.
-    translate([-snap_travel/2,0]) square([snap_w+snap_travel+2*snap_clear,panel_t+2*snap_clear],center=true);
+module upper_locator_locations(){
+    for(a=[0,90,180,270]) rotate([0,0,a]) translate([panel_center+snap_locator_x,-post_c,0]) children();
 }

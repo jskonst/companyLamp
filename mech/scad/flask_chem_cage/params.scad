@@ -11,7 +11,7 @@ panel_fit=.25;
 rail=4.5;
 cell_r=8.5;
 mesh_bond=2.5;
-plaque_h=13;
+plaque_h=21;
 formula_scale=1;
 molecule_bond=2.7;
 double_separation=4.9;
@@ -36,6 +36,7 @@ boss_h=10;
 tab_w=8;
 tab_h=2;
 logo_text="ИГХТУ";
+faculty_text="ОХиТ";
 logo_size=7.7;
 $fn=64;
 R=bulb_d/2;
@@ -63,23 +64,27 @@ assert(mesh_bond>=1.8 && mesh_bond<cell_r && cell_r<panel_w/5,"Honeycomb dimensi
 assert(logo_size<=plaque_h-2,"Plaque text height");
 assert(formula_scale>=.7 && formula_scale<=1 && double_separation>molecule_bond && formula_tie>=1.6,"Formula motif dimensions");
 
-// Removable lid: snap (two opposed clips) or legacy m3.
+// Two cover-mounted hidden catches, or legacy upper M3.
 upper_attachment="snap"; // [snap,m3]
-snap_w=3.0;              // in-plane cantilever width
-snap_length=24;          // free length below lid
-snap_hook=1.2;           // positive X retention lip
-snap_clear=.25;          // adjust after printing fit coupon
+snap_w=3.0;           // lid in-plane spring width
+snap_length=24;       // compliant beam length, parallel to edge
+snap_hook=1.45;       // outward barb projection
+snap_clear=.25;
 snap_travel=snap_hook+.25;
-snap_tip=3.4;            // protrusion above cover, grip/ramp
-snap_root_h=4;
-snap_x=boss_x;
-snap_locator_x=snap_x+12; // independent rigid locator next to active clip
+snap_pad_x=8;
+snap_pad_y=5.5;
+snap_hook_w=6;
+snap_receiver_t=6;
+snap_receiver_h=12;
+snap_receiver_w=12;
+snap_shoulder=4.5;
+snap_depth=8.8;
+snap_x=-panel_w/2+30;  // wall-local pocket midpoint
+snap_y=-post_c+snap_receiver_t-panel_t/2+snap_clear+snap_w/2;
+snap_locator_x=boss_x; // rigid position independent of latch
 snap_deflect=0; // preview only: 0...snap_travel, nominal print at 0
-snap_gap=2*(snap_travel+snap_clear)+snap_w+.8;
 assert(upper_attachment=="snap"||upper_attachment=="m3","Upper attachment");
-assert(snap_length>=20 && snap_w>=2.6 && snap_hook>snap_clear && snap_tip>=2.8 && snap_clear>=.15,"Snap dimensions");
-assert(panel_h>snap_length+snap_root_h+12,"Panel too short for clip");
-
+assert(snap_length>=20 && snap_w>=2.6 && snap_hook>snap_clear && snap_clear>=.15,"Snap dimensions");
 assert(snap_deflect>=0 && snap_deflect<=snap_travel,"Snap preview deflection");
-
-assert(snap_locator_x-snap_x>(snap_gap+tab_w)/2 && snap_locator_x<tab_x-tab_w,"Upper locator separation");
+assert(panel_h>snap_receiver_h+12 && snap_receiver_t>panel_t && snap_receiver_w>snap_hook_w+2*snap_clear,"Catch receiver dimensions");
+assert(panel_center+snap_x-snap_length>-frame_w/2+3,"Catch anchor inside rim");
