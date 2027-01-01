@@ -32,21 +32,55 @@ module decorated_network(p){
         scale([f,f]) {window_rim(p);molecule_shape(p);}
     }
 }
-module wall(pattern="benzene"){
+// The tongue grows from the wall, printed on its flat face. No live hinge
+// across layers. Press in -X to release. Two opposite walls have clips.
+module clip_plan(){
+    root=panel_h/2-snap_length;
+    top=panel_h/2+top_t+snap_clear;
+    union(){
+        // reinforcement at fixed end, and brace into outer vertical rail
+        translate([snap_x,root-snap_root_h/2]) square([snap_gap+3,snap_root_h],center=true);
+        capsule([-panel_w/2+rail/2,root-2],[snap_x,root-2],snap_root_h);
+        // continuous upright leaf and upward tapered insertion ramp
+        translate([snap_x,0]) polygon([for(v=[
+            [-snap_w/2,root-1],[snap_w/2,root-1],
+            [snap_w/2,top],[snap_w/2+snap_hook,top],
+            [snap_w/2+snap_hook,top+.65],
+            [snap_w/2,top+snap_tip],
+            [-snap_w/2,top+snap_tip]
+        ]) [v.x-snap_deflect*min(1,max(0,(v.y-root)/snap_length)),v.y]]);
+    }
+}
+module ordinary_panel_plan(pattern,active){
     difference(){
         union(){
-            linear_extrude(panel_t,center=true)
-                union(){
-                    frame();
-                    decorated_network(pattern);
-                    for(s=[-1,1]) translate([tab_x,s*(panel_h/2+tab_h/2-.05)]) square([tab_w,tab_h+.1],center=true);
-                }
-            // Small bosses built into wall, oriented towards glass-free corners.
-            for(s=[-1,1]) translate([boss_x-boss_w/2,s==1?panel_h/2-boss_h:-panel_h/2,-panel_t/2])
-                cube([boss_w,boss_h,boss_t]);
+            frame();
+            decorated_network(pattern);
+            for(s=[-1,1]) translate([tab_x,s*(panel_h/2+tab_h/2-.05)]) square([tab_w,tab_h+.1],center=true);
+            // Plain locator on the non-latching opposite pair.
+            if(upper_attachment=="snap" && !active)
+                translate([snap_x,panel_h/2+tab_h/2-.05]) square([tab_w,tab_h+.1],center=true);
         }
-        for(s=[-1,1]) translate([boss_x,s*(panel_h/2+.1),boss_out])
-            rotate([s*90,0,0]) cylinder(h=insert_depth+.1,d=insert_d,$fn=40);
+        // Free the cantilever from the surrounding lattice.
+        if(upper_attachment=="snap" && active)
+            translate([snap_x,panel_h/2-snap_length/2+.1]) square([snap_gap,snap_length+.2],center=true);
+    }
+    if(upper_attachment=="snap" && active) clip_plan();
+}
+module wall(pattern="benzene"){
+    active=uses_snap(pattern);
+    difference(){
+        union(){
+            linear_extrude(panel_t,center=true) ordinary_panel_plan(pattern,active);
+            // Lower M3 boss retained on all walls; upper only in legacy mode.
+            for(s=[-1:2:1])
+                if(s==-1 || upper_attachment=="m3")
+                    translate([boss_x-boss_w/2,s==1?panel_h/2-boss_h:-panel_h/2,-panel_t/2])
+                        cube([boss_w,boss_h,boss_t]);
+        }
+        for(s=[-1:2:1]) if(s==-1 || upper_attachment=="m3")
+            translate([boss_x,s*(panel_h/2+.1),boss_out])
+                rotate([s*90,0,0]) cylinder(h=insert_depth+.1,d=insert_d,$fn=40);
         engraving(pattern);
     }
 }

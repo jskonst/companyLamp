@@ -62,3 +62,21 @@ assert(hole_d<frame_w-2*frame_rail-15,"Opening too large");
 assert(mesh_bond>=1.8 && mesh_bond<cell_r && cell_r<panel_w/5,"Honeycomb dimensions");
 assert(logo_size<=plaque_h-2,"Plaque text height");
 assert(formula_scale>=.7 && formula_scale<=1 && double_separation>molecule_bond && formula_tie>=1.6,"Formula motif dimensions");
+
+// Removable lid: snap (two opposed clips) or legacy m3.
+upper_attachment="snap"; // [snap,m3]
+snap_w=3.0;              // in-plane cantilever width
+snap_length=24;          // free length below lid
+snap_hook=1.2;           // positive X retention lip
+snap_clear=.25;          // adjust after printing fit coupon
+snap_travel=snap_hook+.25;
+snap_tip=3.4;            // protrusion above cover, grip/ramp
+snap_root_h=4;
+snap_x=boss_x;
+snap_deflect=0; // preview only: 0...snap_travel, nominal print at 0
+snap_gap=2*(snap_travel+snap_clear)+snap_w+.8;
+assert(upper_attachment=="snap"||upper_attachment=="m3","Upper attachment");
+assert(snap_length>=20 && snap_w>=2.6 && snap_hook>snap_clear && snap_tip>=2.8 && snap_clear>=.15,"Snap dimensions");
+assert(panel_h>snap_length+snap_root_h+12,"Panel too short for clip");
+
+assert(snap_deflect>=0 && snap_deflect<=snap_travel,"Snap preview deflection");

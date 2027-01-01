@@ -24,7 +24,7 @@ module hardware(){
     color([0.72,0.73,0.74])
     fastener_locations(){
         translate([0,0,0.1]) cylinder(d=head_d-0.4,h=base_head_depth-0.3,$fn=24);
-        translate([0,0,lid_z+top_t-lid_head_depth+explode])
+        if(upper_attachment=="m3") translate([0,0,lid_z+top_t-lid_head_depth+explode])
             cylinder(d=head_d-0.4,h=lid_head_depth+0.3,$fn=24);
     }
 }
