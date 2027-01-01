@@ -73,6 +73,7 @@ snap_travel=snap_hook+.25;
 snap_tip=3.4;            // protrusion above cover, grip/ramp
 snap_root_h=4;
 snap_x=boss_x;
+snap_locator_x=snap_x+12; // independent rigid locator next to active clip
 snap_deflect=0; // preview only: 0...snap_travel, nominal print at 0
 snap_gap=2*(snap_travel+snap_clear)+snap_w+.8;
 assert(upper_attachment=="snap"||upper_attachment=="m3","Upper attachment");
@@ -80,3 +81,5 @@ assert(snap_length>=20 && snap_w>=2.6 && snap_hook>snap_clear && snap_tip>=2.8 &
 assert(panel_h>snap_length+snap_root_h+12,"Panel too short for clip");
 
 assert(snap_deflect>=0 && snap_deflect<=snap_travel,"Snap preview deflection");
+
+assert(snap_locator_x-snap_x>(snap_gap+tab_w)/2 && snap_locator_x<tab_x-tab_w,"Upper locator separation");

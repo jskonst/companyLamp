@@ -18,6 +18,8 @@ module cover(){
         tab_recess(tab_h+.2,-.1);
         if(upper_attachment=="snap"){
             snap_locations(true) translate([0,0,-.1]) linear_extrude(top_t+.2) snap_cutout();
+            snap_locations(true) translate([snap_locator_x-snap_x,0,-.1]) linear_extrude(tab_h+.2)
+                square([tab_w+2*panel_fit,panel_t+2*panel_fit],center=true);
             snap_locations(false) translate([0,0,-.1]) linear_extrude(tab_h+.2)
                 square([tab_w+2*panel_fit,panel_t+2*panel_fit],center=true);
         }

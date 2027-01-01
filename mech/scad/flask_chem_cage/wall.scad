@@ -57,9 +57,9 @@ module ordinary_panel_plan(pattern,active){
             frame();
             decorated_network(pattern);
             for(s=[-1,1]) translate([tab_x,s*(panel_h/2+tab_h/2-.05)]) square([tab_w,tab_h+.1],center=true);
-            // Plain locator on the non-latching opposite pair.
-            if(upper_attachment=="snap" && !active)
-                translate([snap_x,panel_h/2+tab_h/2-.05]) square([tab_w,tab_h+.1],center=true);
+            // Independent rigid locator on every wall, clear of active clip.
+            if(upper_attachment=="snap")
+                translate([active?snap_locator_x:snap_x,panel_h/2+tab_h/2-.05]) square([tab_w,tab_h+.1],center=true);
         }
         // Free the cantilever from the surrounding lattice.
         if(upper_attachment=="snap" && active)
